@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Трекер привычек</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f6;--card:#fff;--ink:#14262b;--mute:#6b7f85;--line:#d9e3e5;--acc:#0e7c86;--accink:#fff;--warm:#e8a317;--danger:#b3372c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a1d;--card:#172529;--ink:#e6f0f1;--mute:#8aa0a6;--line:#27393e;--acc:#3fc1cc;--accink:#062a2e;--warm:#f2b138;--danger:#ff8a7d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a1d;--card:#172529;--ink:#e6f0f1;--mute:#8aa0a6;--line:#27393e;--acc:#3fc1cc;--accink:#062a2e;--warm:#f2b138;--danger:#ff8a7d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;font-weight:700;margin:8px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px}
+.week{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.week b{font-weight:500}
+.nav{display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:40px;height:40px;padding:0 12px}
+.ib:hover{border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px;text-align:center;font-size:13px;color:var(--mute)}
+.days .t{color:var(--acc);font-weight:700}
+.habit{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.name{font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.meta{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--mute);white-space:nowrap}
+.streak{color:var(--warm);font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{aspect-ratio:1;max-height:56px;width:100%;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--accink);transition:background .12s,border-color .12s,transform .12s}
+.cell:hover{border-color:var(--acc)}
+.cell:active{transform:scale(.92)}
+.cell.on{background:var(--acc);border-color:var(--acc)}
+.cell.today:not(.on){border-color:var(--acc)}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.del{border:0;background:none;color:var(--mute);font-size:13px;padding:4px 0}
+.del:hover,.del.ask{color:var(--danger)}
+form.add{display:flex;gap:8px;margin:18px 0 22px}
+input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+input::placeholder{color:var(--mute)}
+.go{background:var(--acc);color:var(--accink);border:0;border-radius:12px;padding:0 18px;font-weight:700}
+.empty{text-align:center;color:var(--mute);padding:28px 12px;border:1px dashed var(--line);border-radius:14px}
+.sum{color:var(--mute);font-size:14px;margin:14px 2px 0}
+.top{align-items:center;flex-wrap:wrap}
+.grip{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:8px 10px 8px 0;margin-left:-2px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;letter-spacing:-3px}
+.grip:hover{color:var(--acc)}
+.name{flex:1 1 120px;min-width:0}
+.habit.drag{border-color:var(--acc);box-shadow:0 8px 24px rgba(0,0,0,.2);position:relative;z-index:2}
+.rename{flex:1 1 120px;padding:8px 10px;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Трекер привычек</h1>
+<p class="sub" id="today"></p>
+
+<form class="add" id="addForm">
+  <input id="newHabit" type="text" maxlength="60" placeholder="Новая привычка, например: Пить воду" aria-label="Название привычки" autocomplete="off">
+  <button class="go" type="submit">Добавить</button>
+</form>
+
+<div class="week">
+  <b id="range"></b>
+  <div class="nav">
+    <button class="ib" id="prev" aria-label="Предыдущая неделя">‹</button>
+    <button class="ib" id="now">Сегодня</button>
+    <button class="ib" id="next" aria-label="Следующая неделя">›</button>
+  </div>
+</div>
+<div class="days" id="days"></div>
+<div id="list"></div>
+<p class="sum" id="sum"></p>
+</main>
+
+<script>
+(function(){
+  var KEY='habit-tracker-v1';
+  var state={habits:[],done:{}};
+  try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.habits&&p.done)state=p;}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+  var WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+  var now=new Date(), todayKey=key(now), monday=mondayOf(now), pending=null, editing=null;
+
+  function streak(id){
+    var set=state.done[id]||[];if(!set.length)return 0;
+    var d=new Date(),n=0;
+    if(set.indexOf(key(d))<0)d.setDate(d.getDate()-1);
+    while(set.indexOf(key(d))>=0){n++;d.setDate(d.getDate()-1);}
+    return n;
+  }
+  function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;}
+
+  function render(){
+    document.getElementById('today').textContent='Сегодня '+now.getDate()+' '+MON[now.getMonth()]+', '+WD[(now.getDay()+6)%7];
+    var week=[];for(var i=0;i<7;i++){var d=new Date(monday);d.setDate(monday.getDate()+i);week.push(d);}
+    var a=week[0],b=week[6];
+    document.getElementById('range').textContent=a.getDate()+(a.getMonth()!==b.getMonth()?' '+MON[a.getMonth()]:'')+' – '+b.getDate()+' '+MON[b.getMonth()];
+    var days=document.getElementById('days');days.textContent='';
+    week.forEach(function(d,i){days.appendChild(el('div',key(d)===todayKey?'t':'',WD[i]+' '+d.getDate()));});
+
+    var list=document.getElementById('list');list.textContent='';
+    if(!state.habits.length){list.appendChild(el('div','empty','Пока нет привычек. Впишите название выше и нажмите «Добавить».'));}
+    var total=0,checked=0;
+    state.habits.forEach(function(h){
+      var set=state.done[h.id]||[];
+      var card=el('div','habit');card.setAttribute('data-id',h.id);
+      var top=el('div','top');
+      var grip=el('button','grip','⋮⋮');grip.type='button';grip.title='Потяните, чтобы переместить';
+      grip.setAttribute('aria-label','Переместить: '+h.name+'. Стрелки вверх и вниз меняют порядок');
+      grip.addEventListener('pointerdown',function(e){
+        if(e.button>0)return;
+        e.preventDefault();
+        grip.setPointerCapture(e.pointerId);
+        card.classList.add('drag');
+        var mv=function(ev){
+          var y=ev.clientY,p=card.previousElementSibling,n=card.nextElementSibling,r;
+          if(p){r=p.getBoundingClientRect();if(y<r.top+r.height/2){list.insertBefore(p,n);return;}}
+          if(n){r=n.getBoundingClientRect();if(y>r.top+r.height/2){list.insertBefore(n,card);}}
+        };
+        var up=function(){
+          grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);
+          var ids=[].map.call(list.querySelectorAll('.habit'),function(c){return c.getAttribute('data-id');});
+          state.habits.sort(function(a,b){return ids.indexOf(a.id)-ids.indexOf(b.id);});
+          save();render();
+        };
+        grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);
+      });
+      grip.addEventListener('keydown',function(e){
+        var i=state.habits.indexOf(h),d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;
+        if(!d||i+d<0||i+d>=state.habits.length)return;
+        e.preventDefault();
+        state.habits.splice(i,1);state.habits.splice(i+d,0,h);save();render();
+        var g=list.querySelector('[data-id="'+h.id+'"] .grip');if(g)g.focus();
+      });
+      top.appendChild(grip);
+      var ed=el('button','del','Изменить');ed.type='button';ed.onclick=function(){pending=null;editing=h.id;render();};
+      if(editing===h.id){
+        var inp=el('input','rename');inp.value=h.name;inp.maxLength=60;inp.setAttribute('aria-label','Название привычки');
+        var finish=function(ok){if(editing!==h.id)return;editing=null;var v=inp.value.trim();if(ok&&v)h.name=v;save();render();};
+        inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape'){finish(false);}});
+        inp.addEventListener('blur',function(){finish(true);});
+        top.appendChild(inp);
+      }else{top.appendChild(el('div','name',h.name));}
+      var meta=el('div','meta');
+      var s=streak(h.id);
+      if(s>0)meta.appendChild(el('span','streak','🔥 '+s+' дн.'));
+      var del=el('button','del'+(pending===h.id?' ask':''),pending===h.id?'Точно удалить?':'Удалить');
+      del.type='button';
+      del.onclick=function(){
+        if(pending===h.id){state.habits=state.habits.filter(function(x){return x.id!==h.id;});delete state.done[h.id];pending=null;save();render();}
+        else{pending=h.id;render();setTimeout(function(){if(pending===h.id){pending=null;render();}},3000);}
+      };
+      if(editing!==h.id){meta.appendChild(ed);meta.appendChild(del);}top.appendChild(meta);card.appendChild(top);
+      var cells=el('div','cells'),cnt=0;
+      week.forEach(function(d,i){
+        var k=key(d),on=set.indexOf(k)>=0;if(on)cnt++;
+        var c=el('button','cell'+(on?' on':'')+(k===todayKey?' today':''),on?'✓':'');
+        c.type='button';c.setAttribute('aria-pressed',on);
+        c.setAttribute('aria-label',h.name+', '+WD[i]+' '+d.getDate()+(on?', выполнено':', не выполнено'));
+        c.onclick=function(){
+          var arr=state.done[h.id]||[];var j=arr.indexOf(k);
+          if(j>=0)arr.splice(j,1);else arr.push(k);
+          state.done[h.id]=arr;save();render();
+        };
+        cells.appendChild(c);
+      });
+      card.appendChild(cells);
+      var bar=el('div','bar'),fill=document.createElement('i');fill.style.width=Math.round(cnt/7*100)+'%';bar.appendChild(fill);card.appendChild(bar);
+      total+=7;checked+=cnt;
+      list.appendChild(card);
+    });
+    var ri=list.querySelector('.rename');if(ri){ri.focus();ri.select();}
+    document.getElementById('sum').textContent=state.habits.length?('Выполнено за неделю: '+checked+' из '+total+' ('+Math.round(checked/total*100)+'%)'):'';
+  }
+
+  document.getElementById('addForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var inp=document.getElementById('newHabit'),v=inp.value.trim();
+    if(!v)return;
+    state.habits.push({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v});
+    inp.value='';save();render();
+  });
+  document.getElementById('prev').onclick=function(){monday.setDate(monday.getDate()-7);render();};
+  document.getElementById('next').onclick=function(){monday.setDate(monday.getDate()+7);render();};
+  document.getElementById('now').onclick=function(){monday=mondayOf(new Date());render();};
+  render();
+})();
+</script>
+</body>
+</html>
